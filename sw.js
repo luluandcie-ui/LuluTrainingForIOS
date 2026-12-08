@@ -1,6 +1,6 @@
 /* LuluTraining : fonctionnement hors ligne */
-const CACHE = "lulutraining-1.5-1abb1af921";
-const FILES = ["./", "index.html", "manifest.webmanifest", "icon-192.png", "icon-512.png", "icon-maskable-512.png", "apple-touch-icon.png", "favicon.png"];
+const CACHE = "lulutraining-1.10-a5b0f8515a";
+const FILES = ["./", "index.html", "manifest.webmanifest", "icon-192.png", "icon-512.png", "icon-maskable-512.png", "apple-touch-icon.png", "favicon.png", "conditions.html", "confidentialite.html"];  /* pages légales lisibles hors ligne */
 
 self.addEventListener("install", e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES.map(f => new Request(f, {cache: "reload"})))).then(() => self.skipWaiting()));
@@ -18,7 +18,12 @@ self.addEventListener("fetch", e => {
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return; /* Open Food Facts : direct par le réseau */
   if (req.mode === "navigate") {
-    e.respondWith(caches.open(CACHE).then(c => c.match("index.html")).then(r => r || fetch(req)));
+    const base = new URL("./", self.location).pathname;
+    if (url.pathname === base || url.pathname === base + "index.html") {
+      e.respondWith(caches.open(CACHE).then(c => c.match("index.html")).then(r => r || fetch(req)));
+    } else {
+      e.respondWith(fetch(req).catch(() => caches.match(req, {ignoreSearch: true})));  /* autres pages (conditions, confidentialité) */
+    }
     return;
   }
   e.respondWith(caches.match(req, {ignoreSearch: true}).then(r => r || fetch(req)));
